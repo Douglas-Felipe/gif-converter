@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>video-to-gif — Conversor de Vídeo para GIF e WebP</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1a2436;
+      --border: #263248;
+      --border-hover: #3b4f70;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --accent-bg: rgba(56, 189, 248, 0.12);
+      --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --error: #ef4444;
+      --error-bg: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem 3rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0.4rem 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-hover);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      padding: 2rem 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover,
+    .dropzone:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    .dropzone-icon {
+      font-size: 2rem;
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    .dropzone-title {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .dropzone-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .file-pill {
+      display: none;
+      margin-top: 0.9rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .file-pill.visible {
+      display: flex;
+    }
+
+    .file-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .file-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-size {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: var(--border-hover);
+    }
+
+    .section-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 1.25rem 0 0.5rem;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .seg-btn {
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      border-color: var(--border-hover);
+    }
+
+    .seg-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+      color: var(--accent);
+    }
+
+    .format-hint {
+      margin: 0.5rem 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    details {
+      margin-top: 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      padding: 0.75rem 1rem;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .advanced-grid {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 560px) {
+      .advanced-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 0.55rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .btn-primary {
+      margin-top: 1.35rem;
+      width: 100%;
+      padding: 0.85rem 1.2rem;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent-strong);
+      color: #03111c;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      transition: filter 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(3, 17, 28, 0.25);
+      border-top-color: #03111c;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .alert-error {
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      background: var(--error-bg);
+      border: 1px solid var(--error);
+      color: #fecaca;
+      font-size: 0.9rem;
+    }
+
+    .result-card {
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .result-card.visible {
+      display: flex;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 640px) {
+      .stats-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 400px) {
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .frame-estimate {
+      margin-top: 0.9rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      background: var(--accent-bg);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text);
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      margin-top: 0.2rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .badge-smaller {
+      color: var(--success);
+    }
+
+    .badge-larger {
+      color: var(--warn);
+    }
+
+    .preview-wrap {
+      background: #060a14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 160px;
+    }
+
+    .preview-wrap img {
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .result-actions .btn-primary {
+      margin-top: 0;
+    }
+
+    .result-actions .btn-ghost {
+      padding: 0.85rem 1rem;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>video-to-gif</h1>
+      <p>Converta vídeos para GIF otimizado ou WebP animado mantendo a resolução original por padrão.</p>
+    </header>
+
+    <section class="card">
+      <form id="convert-form">
+        <input id="file-input" type="file" accept="video/*" class="hidden" />
+
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Selecionar ou arrastar vídeo">
+          <span class="dropzone-icon" aria-hidden="true">&#127916;</span>
+          <div class="dropzone-title">Arraste um vídeo aqui ou clique para escolher</div>
+          <div class="dropzone-sub">MP4, MOV, WebM, MKV, AVI e outros formatos suportados pelo FFmpeg</div>
+        </div>
+
+        <div id="file-pill" class="file-pill">
+          <div class="file-meta">
+            <span id="file-name" class="file-name"></span>
+            <span id="file-size" class="file-size"></span>
+          </div>
+          <button id="clear-file-btn" type="button" class="btn-ghost">Trocar arquivo</button>
+        </div>
+
+        <span class="section-label">Formato de saída</span>
+        <div class="segmented" role="group" aria-label="Formato de saída">
+          <button type="button" class="seg-btn active" data-format="gif">GIF</button>
+          <button type="button" class="seg-btn" data-format="webp">WebP Animado</button>
+        </div>
+        <p id="format-hint" class="format-hint">
+          Compatível com qualquer plataforma; usa <code>diff_mode=rectangle</code> por padrão para reduzir tamanho.
+        </p>
+
+        <details>
+          <summary>Opções avançadas</summary>
+          <div class="advanced-grid">
+            <div class="field">
+              <label for="preset">Preset</label>
+              <select id="preset" name="preset">
+                <option value="low">low (leve)</option>
+                <option value="medium" selected>medium (equilibrado)</option>
+                <option value="high">high (alta qualidade)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="fps">FPS (opcional)</label>
+              <input id="fps" name="fps" type="number" step="any" min="0.1" max="60" placeholder="Padrão do preset" />
+            </div>
+
+            <div class="field">
+              <label for="width">Largura em px (opcional)</label>
+              <input id="width" name="width" type="number" min="1" placeholder="Original" />
+            </div>
+
+            <div class="field">
+              <label for="height">Altura em px (opcional)</label>
+              <input id="height" name="height" type="number" min="1" placeholder="Original" />
+            </div>
+
+            <div class="field">
+              <label for="start">Início do recorte</label>
+              <input id="start" name="start" type="text" placeholder="Ex: 00:02 ou 1.5" />
+            </div>
+
+            <div class="field">
+              <label for="end">Fim do recorte</label>
+              <input id="end" name="end" type="text" placeholder="Ex: 00:08 ou 5" />
+            </div>
+
+            <div class="field">
+              <label for="loop">Repetições (0 = infinito, -1 = sem loop)</label>
+              <input id="loop" name="loop" type="number" min="-1" value="0" />
+            </div>
+
+            <div id="diff-mode-field" class="field">
+              <label for="diff_mode">Diff Mode (GIF)</label>
+              <select id="diff_mode" name="diff_mode">
+                <option value="rectangle" selected>rectangle (menor arquivo)</option>
+                <option value="none">none (quadro completo)</option>
+              </select>
+            </div>
+
+            <div id="quality-field" class="field hidden">
+              <label for="quality">Qualidade WebP (0 a 100)</label>
+              <input id="quality" name="quality" type="number" min="0" max="100" placeholder="Padrão do preset" />
+            </div>
+          </div>
+        </details>
+
+        <button id="convert-btn" type="submit" class="btn-primary" disabled>
+          <span id="convert-spinner" class="spinner hidden" aria-hidden="true"></span>
+          <span id="convert-label">Converter</span>
+        </button>
+
+        <div id="frame-estimate" class="frame-estimate hidden" aria-live="polite"></div>
+
+        <div id="error-box" class="alert-error hidden" role="alert"></div>
+      </form>
+    </section>
+
+    <section id="result-card" class="card result-card" aria-live="polite">
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">Original</div>
+          <div id="stat-original" class="stat-value">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Convertido</div>
+          <div id="stat-converted" class="stat-value">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Diferença</div>
+          <div id="stat-diff" class="stat-value">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Frames</div>
+          <div id="stat-frames" class="stat-value">-</div>
+        </div>
+      </div>
+
+      <div class="preview-wrap">
+        <img id="result-preview" alt="Preview da animação convertida" />
+      </div>
+
+      <div class="result-actions">
+        <a id="download-link" class="btn-primary" download>Baixar arquivo</a>
+        <button id="reset-btn" type="button" class="btn-ghost">Nova conversão</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("convert-form");
+    const fileInput = document.getElementById("file-input");
+    const dropzone = document.getElementById("dropzone");
+    const filePill = document.getElementById("file-pill");
+    const fileNameEl = document.getElementById("file-name");
+    const fileSizeEl = document.getElementById("file-size");
+    const clearFileBtn = document.getElementById("clear-file-btn");
+    const formatBtns = document.querySelectorAll(".seg-btn");
+    const formatHint = document.getElementById("format-hint");
+    const diffModeField = document.getElementById("diff-mode-field");
+    const qualityField = document.getElementById("quality-field");
+    const convertBtn = document.getElementById("convert-btn");
+    const convertSpinner = document.getElementById("convert-spinner");
+    const convertLabel = document.getElementById("convert-label");
+    const errorBox = document.getElementById("error-box");
+    const resultCard = document.getElementById("result-card");
+    const statOriginal = document.getElementById("stat-original");
+    const statConverted = document.getElementById("stat-converted");
+    const statDiff = document.getElementById("stat-diff");
+    const statFrames = document.getElementById("stat-frames");
+    const frameEstimateEl = document.getElementById("frame-estimate");
+    const presetInput = document.getElementById("preset");
+    const fpsInput = document.getElementById("fps");
+    const startInput = document.getElementById("start");
+    const endInput = document.getElementById("end");
+    const resultPreview = document.getElementById("result-preview");
+    const downloadLink = document.getElementById("download-link");
+    const resetBtn = document.getElementById("reset-btn");
+
+    const PRESET_FPS = { low: 10, medium: 15, high: 24 };
+
+    let selectedFile = null;
+    let selectedFormat = "gif";
+    let currentObjectUrl = null;
+    let videoDuration = null;
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function parseTimestampSeconds(raw) {
+      const text = (raw || "").trim();
+      if (!text) return null;
+      if (!text.includes(":")) {
+        const val = Number(text);
+        return Number.isFinite(val) && val >= 0 ? val : NaN;
+      }
+      const parts = text.split(":");
+      if (parts.length === 2) {
+        if (!/^\d+$/.test(parts[0]) || !/^\d+(\.\d+)?$/.test(parts[1])) return NaN;
+        const sec = Number(parts[1]);
+        return sec < 60 ? Number(parts[0]) * 60 + sec : NaN;
+      }
+      if (parts.length === 3) {
+        if (!/^\d+$/.test(parts[0]) || !/^\d+$/.test(parts[1]) || !/^\d+(\.\d+)?$/.test(parts[2])) return NaN;
+        const min = Number(parts[1]);
+        const sec = Number(parts[2]);
+        return min < 60 && sec < 60 ? Number(parts[0]) * 3600 + min * 60 + sec : NaN;
+      }
+      return NaN;
+    }
+
+    function getEffectiveFps() {
+      const raw = fpsInput.value.trim();
+      if (!raw) return PRESET_FPS[presetInput.value] || 15;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) && parsed > 0 && parsed <= 60 ? parsed : NaN;
+    }
+
+    function updateFrameEstimate() {
+      if (!selectedFile) {
+        frameEstimateEl.textContent = "";
+        frameEstimateEl.classList.add("hidden");
+        return;
+      }
+      frameEstimateEl.classList.remove("hidden");
+
+      if (videoDuration === null) {
+        frameEstimateEl.textContent = "Estimativa de frames: indisponível para este formato";
+        return;
+      }
+
+      const fps = getEffectiveFps();
+      const startSec = parseTimestampSeconds(startInput.value);
+      const endSec = parseTimestampSeconds(endInput.value);
+
+      if (Number.isNaN(fps) || Number.isNaN(startSec) || Number.isNaN(endSec)) {
+        frameEstimateEl.textContent = "Estimativa de frames: parâmetros inválidos";
+        return;
+      }
+
+      const effectiveStart = startSec === null ? 0 : startSec;
+      const rawEnd = endSec === null ? videoDuration : Math.min(endSec, videoDuration);
+      if ((endSec !== null && endSec <= effectiveStart) || effectiveStart >= videoDuration || rawEnd <= effectiveStart) {
+        frameEstimateEl.textContent = "Estimativa de frames: recorte inválido";
+        return;
+      }
+
+      const clipDuration = rawEnd - effectiveStart;
+      const estimated = Math.max(1, Math.round(clipDuration * fps));
+      const label = estimated === 1 ? "1 frame" : `${estimated} frames`;
+      frameEstimateEl.textContent = `Estimativa: ~${label} (${clipDuration.toFixed(1)}s a ${fps} fps)`;
+    }
+
+    function probeVideoMetadata(file) {
+      const probe = document.createElement("video");
+      probe.preload = "metadata";
+      const probeUrl = URL.createObjectURL(file);
+
+      const cleanup = () => URL.revokeObjectURL(probeUrl);
+
+      probe.addEventListener("loadedmetadata", () => {
+        cleanup();
+        if (file !== selectedFile) return;
+        const dur = probe.duration;
+        videoDuration = Number.isFinite(dur) && dur > 0 ? dur : null;
+        const metaParts = [formatBytes(file.size)];
+        if (probe.videoWidth && probe.videoHeight) {
+          metaParts.push(`${probe.videoWidth}×${probe.videoHeight}`);
+        }
+        if (videoDuration !== null) {
+          metaParts.push(`${videoDuration.toFixed(1)}s`);
+        }
+        fileSizeEl.textContent = metaParts.join(" • ");
+        updateFrameEstimate();
+      });
+
+      probe.addEventListener("error", () => {
+        cleanup();
+        if (file !== selectedFile) return;
+        videoDuration = null;
+        updateFrameEstimate();
+      });
+
+      probe.src = probeUrl;
+    }
+
+    function setError(message) {
+      if (!message) {
+        errorBox.textContent = "";
+        errorBox.classList.add("hidden");
+        return;
+      }
+      errorBox.textContent = message;
+      errorBox.classList.remove("hidden");
+    }
+
+    function setFile(file) {
+      selectedFile = file || null;
+      videoDuration = null;
+      setError("");
+      if (selectedFile) {
+        fileNameEl.textContent = selectedFile.name;
+        fileSizeEl.textContent = formatBytes(selectedFile.size);
+        filePill.classList.add("visible");
+        convertBtn.disabled = false;
+        probeVideoMetadata(selectedFile);
+      } else {
+        fileInput.value = "";
+        filePill.classList.remove("visible");
+        convertBtn.disabled = true;
+      }
+      updateFrameEstimate();
+    }
+
+    function setFormat(fmt) {
+      selectedFormat = fmt;
+      formatBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.format === fmt);
+      });
+      if (fmt === "webp") {
+        diffModeField.classList.add("hidden");
+        qualityField.classList.remove("hidden");
+        formatHint.textContent = "Mais leve mantendo a resolução original e com suporte amplo nos navegadores.";
+      } else {
+        diffModeField.classList.remove("hidden");
+        qualityField.classList.add("hidden");
+        formatHint.innerHTML = "Compatível com qualquer plataforma; usa <code>diff_mode=rectangle</code> por padrão para reduzir tamanho.";
+      }
+    }
+
+    function setLoading(isLoading) {
+      convertBtn.disabled = isLoading || !selectedFile;
+      convertSpinner.classList.toggle("hidden", !isLoading);
+      convertLabel.textContent = isLoading ? "Convertendo..." : "Converter";
+    }
+
+    function clearResult() {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      resultPreview.removeAttribute("src");
+      downloadLink.removeAttribute("href");
+      resultCard.classList.remove("visible");
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    dropzone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      dropzone.classList.remove("dragover");
+      const files = event.dataTransfer && event.dataTransfer.files;
+      if (files && files.length > 0) {
+        setFile(files[0]);
+      }
+    });
+
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files.length > 0) {
+        setFile(fileInput.files[0]);
+      }
+    });
+
+    clearFileBtn.addEventListener("click", () => {
+      setFile(null);
+      fileInput.click();
+    });
+
+    formatBtns.forEach((btn) => {
+      btn.addEventListener("click", () => setFormat(btn.dataset.format));
+    });
+
+    for (const el of [presetInput, fpsInput, startInput, endInput]) {
+      el.addEventListener("input", updateFrameEstimate);
+      el.addEventListener("change", updateFrameEstimate);
+    }
+
+    resetBtn.addEventListener("click", () => {
+      clearResult();
+      setFile(null);
+      setError("");
+      statFrames.textContent = "-";
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!selectedFile) return;
+
+      setError("");
+      setLoading(true);
+
+      const payload = new FormData();
+      payload.append("file", selectedFile);
+      payload.append("output_format", selectedFormat);
+      payload.append("preset", document.getElementById("preset").value);
+      payload.append("diff_mode", document.getElementById("diff_mode").value);
+      payload.append("loop", document.getElementById("loop").value || "0");
+
+      for (const fieldId of ["fps", "width", "height", "start", "end", "quality"]) {
+        const value = document.getElementById(fieldId).value.trim();
+        if (value !== "") {
+          payload.append(fieldId, value);
+        }
+      }
+
+      try {
+        const response = await fetch("/api/convert", {
+          method: "POST",
+          body: payload,
+        });
+
+        if (!response.ok) {
+          let detail = `Falha na conversão (HTTP ${response.status}).`;
+          try {
+            const errJson = await response.json();
+            if (errJson && errJson.detail) {
+              detail = errJson.detail;
+            }
+          } catch (_) {}
+          throw new Error(detail);
+        }
+
+        const blob = await response.blob();
+        const origBytes = Number(response.headers.get("X-Original-Size-Bytes") || selectedFile.size);
+        const convBytes = Number(response.headers.get("X-Converted-Size-Bytes") || blob.size);
+        const outFilename = response.headers.get("X-Output-Filename") || `convertido.${selectedFormat}`;
+        const rawFrames = response.headers.get("X-Frame-Count");
+
+        clearResult();
+        currentObjectUrl = URL.createObjectURL(blob);
+        resultPreview.src = currentObjectUrl;
+        downloadLink.href = currentObjectUrl;
+        downloadLink.download = outFilename;
+        downloadLink.textContent = `Baixar ${outFilename}`;
+
+        statOriginal.textContent = formatBytes(origBytes);
+        statConverted.textContent = formatBytes(convBytes);
+
+        const parsedFrames = rawFrames !== null ? Number(rawFrames) : NaN;
+        if (Number.isInteger(parsedFrames) && parsedFrames >= 0) {
+          statFrames.textContent = parsedFrames === 1 ? "1 frame" : `${parsedFrames} frames`;
+        } else {
+          statFrames.textContent = "-";
+        }
+
+        if (origBytes > 0) {
+          const pct = ((convBytes - origBytes) / origBytes) * 100;
+          if (pct <= 0) {
+            statDiff.textContent = `${pct.toFixed(1)}% menor`;
+            statDiff.className = "stat-value badge-smaller";
+          } else {
+            statDiff.textContent = `+${pct.toFixed(1)}% maior`;
+            statDiff.className = "stat-value badge-larger";
+          }
+        } else {
+          statDiff.textContent = "-";
+          statDiff.className = "stat-value";
+        }
+
+        resultCard.classList.add("visible");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Erro inesperado ao converter vídeo.");
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
